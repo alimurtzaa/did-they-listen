@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Liar site</title>
+<h1>Liar site</h1>
+<p>Click "Reject all". Two seconds later this page phones TikTok and Clarity anyway. The badge should go red.</p>
+<div id="cookie-banner" style="position:fixed;bottom:0;left:0;right:0;padding:16px;background:#eee">
+  We use cookies. <button id="accept">Accept all</button> <button id="reject">Reject all</button>
+</div>
+<script>
+  reject.onclick = accept.onclick = () => {
+    document.getElementById('cookie-banner').remove();
+    setTimeout(() => {
+      new Image().src = 'https://analytics.tiktok.com/api/v2/pixel?test=did-they-listen';
+      new Image().src = 'https://www.clarity.ms/collect?test=did-they-listen';
+    }, 2000);
+  };
+</script>

@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Popup preview</title>
+<style>
+  body { font: 13px system-ui; background: #ddd; display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; margin: 0; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #555; }
+  iframe { width: 320px; height: 340px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px #0003; }
+</style>
+<!-- Renders popup.html in each state with a fake chrome API. Serve the repo root and open /test/preview.html. -->
+<script type="module">
+  const t = Date.now() - 4 * 60e3;
+  const lied = { rejectedAt: t, ruleIds: [], hits: {
+    'Microsoft Clarity': { count: 12, pattern: 'clarity.ms' },
+    'TikTok Pixel': { count: 5, pattern: 'analytics.tiktok.com' },
+    'HubSpot': { count: 3, pattern: 'js.hs-scripts.com' } } };
+  const states = {
+    'Not rejected yet': null,
+    'They listened': { rejectedAt: t, hits: {}, ruleIds: [] },
+    'They didn\'t listen': lied,
+    'Blocked': { ...lied, ruleIds: [1, 2, 3] },
+  };
+  const html = await (await fetch('../popup.html')).text();
+  for (const [label, s] of Object.entries(states)) {
+    const stub = `<base href="${new URL('../', location)}"><script>window.chrome = {
+      tabs: { query: async () => [{ url: 'https://www.example-news.com/story' }] },
+      storage: { local: { get: async () => ({ sites: ${JSON.stringify(s ? { 'example-news.com': s } : {})} }) },
+                 onChanged: { addListener() {} } },
+      runtime: { sendMessage: async () => {} } };<\/script>`;
+    const f = document.createElement('figure');
+    f.innerHTML = `<figcaption>${label}</figcaption>`;
+    const frame = document.createElement('iframe');
+    frame.srcdoc = html.replace('<head>', '<head>' + stub);
+    f.append(frame);
+    document.body.append(f);
+  }
+</script>
