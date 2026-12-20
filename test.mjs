@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { trackerFor, consentDenied, lieFor, isRejectClick, siteOf } from './lib.js';
+import { trackerFor, consentDenied, lieFor, isRejectClick, siteOf, whatIs } from './lib.js';
 
 // tracker lookup
 assert.equal(trackerFor('https://analytics.tiktok.com/i18n/pixel/events.js').name, 'TikTok Pixel');
@@ -36,5 +36,8 @@ assert.equal(isRejectClick('Reject '.repeat(20), true), false); // a paragraph, 
 // site key
 assert.equal(siteOf('https://www.example.com/a?b'), 'example.com');
 assert.equal(siteOf('https://shop.example.com/'), 'shop.example.com');
+
+assert.equal(whatIs('Microsoft Clarity'), 'Records your clicks and scrolling');
+assert.equal(whatIs('nope'), '');
 
 console.log('ok');

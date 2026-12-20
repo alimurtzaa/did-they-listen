@@ -1,46 +1,46 @@
 // Pure logic, shared by background.js and test.mjs. No chrome.* here.
 
-// [name, kind, patterns]. A pattern is "host" (matches host and subdomains) or "host/path-prefix".
+// [name, kind, what it does in plain words, patterns]. A pattern is "host" (matches host and subdomains) or "host/path-prefix".
 // kind 'analytics' | 'ads' only matters for Google's consent flag; everything else is 'other'.
 // ponytail: hand-curated well-known list, swap for DuckDuckGo Tracker Radar if coverage matters.
 const TRACKERS = [
-  ['Google Analytics', 'analytics', ['google-analytics.com', 'analytics.google.com']],
-  ['Google Ads', 'ads', ['doubleclick.net', 'googleadservices.com', 'googlesyndication.com', 'adservice.google.com']],
-  ['Meta Pixel', 'other', ['connect.facebook.net', 'facebook.com/tr']],
-  ['Microsoft Clarity', 'other', ['clarity.ms']],
-  ['Microsoft Ads (Bing)', 'other', ['bat.bing.com']],
-  ['LinkedIn Insight', 'other', ['snap.licdn.com', 'px.ads.linkedin.com']],
-  ['TikTok Pixel', 'other', ['analytics.tiktok.com']],
-  ['HubSpot', 'other', ['js.hs-scripts.com', 'js.hs-analytics.net', 'track.hubspot.com', 'js.hsadspixel.net']],
-  ['Amazon Ads', 'other', ['amazon-adsystem.com']],
-  ['Criteo', 'other', ['criteo.com', 'criteo.net']],
-  ['Comscore', 'other', ['scorecardresearch.com']],
-  ['Adobe Analytics', 'other', ['omtrdc.net', '2o7.net', 'demdex.net']],
-  ['Hotjar', 'other', ['hotjar.com', 'hotjar.io']],
-  ['X (Twitter) Ads', 'other', ['static.ads-twitter.com', 'ads-api.twitter.com', 'analytics.twitter.com']],
-  ['Pinterest Tag', 'other', ['ct.pinterest.com']],
-  ['Snap Pixel', 'other', ['tr.snapchat.com', 'sc-static.net']],
-  ['Reddit Pixel', 'other', ['alb.reddit.com']],
-  ['Yahoo', 'other', ['analytics.yahoo.com']],
-  ['Yandex Metrica', 'other', ['mc.yandex.ru', 'mc.yandex.com']],
-  ['Quantcast', 'other', ['quantserve.com', 'quantcount.com']],
-  ['Taboola', 'other', ['taboola.com']],
-  ['Outbrain', 'other', ['outbrain.com']],
-  ['The Trade Desk', 'other', ['adsrvr.org']],
-  ['Xandr', 'other', ['adnxs.com']],
-  ['Magnite', 'other', ['rubiconproject.com']],
-  ['PubMatic', 'other', ['pubmatic.com']],
-  ['OpenX', 'other', ['openx.net']],
-  ['Index Exchange', 'other', ['casalemedia.com']],
-  ['Mixpanel', 'other', ['mixpanel.com']],
-  ['Segment', 'other', ['segment.com', 'segment.io']],
-  ['Amplitude', 'other', ['amplitude.com']],
-  ['Heap', 'other', ['heapanalytics.com']],
-  ['FullStory', 'other', ['fullstory.com']],
-  ['Mouseflow', 'other', ['mouseflow.com']],
-  ['Lucky Orange', 'other', ['luckyorange.com', 'luckyorange.net']],
-  ['Crazy Egg', 'other', ['crazyegg.com']],
-  ['Marketo', 'other', ['munchkin.marketo.net', 'mktoresp.com']],
+  ['Google Analytics', 'analytics', 'Counts your visits and what you read', ['google-analytics.com', 'analytics.google.com']],
+  ['Google Ads', 'ads', 'Tells Google what you did, for ads', ['doubleclick.net', 'googleadservices.com', 'googlesyndication.com', 'adservice.google.com']],
+  ['Meta Pixel', 'other', 'Tells Facebook and Instagram what you did, for ads', ['connect.facebook.net', 'facebook.com/tr']],
+  ['Microsoft Clarity', 'other', 'Records your clicks and scrolling', ['clarity.ms']],
+  ['Microsoft Ads (Bing)', 'other', 'Tells Microsoft what you did, for ads', ['bat.bing.com']],
+  ['LinkedIn Insight', 'other', 'Links your visit to your LinkedIn, for ads', ['snap.licdn.com', 'px.ads.linkedin.com']],
+  ['TikTok Pixel', 'other', 'Tells TikTok what you looked at, for ads', ['analytics.tiktok.com']],
+  ['HubSpot', 'other', 'Tracks you for marketing emails', ['js.hs-scripts.com', 'js.hs-analytics.net', 'track.hubspot.com', 'js.hsadspixel.net']],
+  ['Amazon Ads', 'other', 'Tells Amazon what you did, for ads', ['amazon-adsystem.com']],
+  ['Criteo', 'other', 'Follows you around with retargeted ads', ['criteo.com', 'criteo.net']],
+  ['Comscore', 'other', 'Adds you to audience measurements', ['scorecardresearch.com']],
+  ['Adobe Analytics', 'other', 'Counts your visits and builds a profile', ['omtrdc.net', '2o7.net', 'demdex.net']],
+  ['Hotjar', 'other', 'Records your clicks and scrolling', ['hotjar.com', 'hotjar.io']],
+  ['X (Twitter) Ads', 'other', 'Tells X what you did, for ads', ['static.ads-twitter.com', 'ads-api.twitter.com', 'analytics.twitter.com']],
+  ['Pinterest Tag', 'other', 'Tells Pinterest what you did, for ads', ['ct.pinterest.com']],
+  ['Snap Pixel', 'other', 'Tells Snapchat what you did, for ads', ['tr.snapchat.com', 'sc-static.net']],
+  ['Reddit Pixel', 'other', 'Tells Reddit what you did, for ads', ['alb.reddit.com']],
+  ['Yahoo', 'other', 'Tells Yahoo what you did, for ads', ['analytics.yahoo.com']],
+  ['Yandex Metrica', 'other', 'Records your visit and session', ['mc.yandex.ru', 'mc.yandex.com']],
+  ['Quantcast', 'other', 'Builds an audience profile for ads', ['quantserve.com', 'quantcount.com']],
+  ['Taboola', 'other', 'Picks sponsored stories based on you', ['taboola.com']],
+  ['Outbrain', 'other', 'Picks sponsored stories based on you', ['outbrain.com']],
+  ['The Trade Desk', 'other', 'Auctions your visit to advertisers', ['adsrvr.org']],
+  ['Xandr', 'other', 'Auctions your visit to advertisers', ['adnxs.com']],
+  ['Magnite', 'other', 'Auctions your visit to advertisers', ['rubiconproject.com']],
+  ['PubMatic', 'other', 'Auctions your visit to advertisers', ['pubmatic.com']],
+  ['OpenX', 'other', 'Auctions your visit to advertisers', ['openx.net']],
+  ['Index Exchange', 'other', 'Auctions your visit to advertisers', ['casalemedia.com']],
+  ['Mixpanel', 'other', 'Tracks what you do on the page', ['mixpanel.com']],
+  ['Segment', 'other', 'Sends what you do to other tools', ['segment.com', 'segment.io']],
+  ['Amplitude', 'other', 'Tracks what you do on the page', ['amplitude.com']],
+  ['Heap', 'other', 'Tracks what you do on the page', ['heapanalytics.com']],
+  ['FullStory', 'other', 'Records your clicks and scrolling', ['fullstory.com']],
+  ['Mouseflow', 'other', 'Records your clicks and scrolling', ['mouseflow.com']],
+  ['Lucky Orange', 'other', 'Records your clicks and scrolling', ['luckyorange.com', 'luckyorange.net']],
+  ['Crazy Egg', 'other', 'Records your clicks and scrolling', ['crazyegg.com']],
+  ['Marketo', 'other', 'Tracks you for marketing emails', ['munchkin.marketo.net', 'mktoresp.com']],
 ];
 
 // Returns { name, pattern } or null.
@@ -48,7 +48,7 @@ export function trackerFor(url) {
   let u;
   try { u = new URL(url); } catch { return null; }
   const host = u.hostname;
-  for (const [name, kind, patterns] of TRACKERS) {
+  for (const [name, kind, , patterns] of TRACKERS) {
     for (const p of patterns) {
       const [h, ...rest] = p.split('/');
       const path = rest.length ? '/' + rest.join('/') : '';
@@ -59,6 +59,8 @@ export function trackerFor(url) {
   }
   return null;
 }
+
+export const whatIs = (name) => TRACKERS.find((t) => t[0] === name)?.[2] || '';
 
 // Google Consent Mode puts gcs=G1<ad_storage><analytics_storage> on its requests, '0' = denied.
 // A request the site itself marked "denied" is the site keeping its promise, so it doesn't count.

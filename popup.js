@@ -1,4 +1,4 @@
-import { siteOf } from './lib.js';
+import { siteOf, whatIs } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, ...kids) {
@@ -10,10 +10,11 @@ function el(tag, props = {}, ...kids) {
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const site = tab && siteOf(tab.url);
 const send = (type) => chrome.runtime.sendMessage({ type, site });
-
-function button(label, type, cls = '') {
-  return el('button', { className: cls, textContent: label, onclick: () => send(type) });
-}
+const button = (label, type, className = '') =>
+  el('button', { className, textContent: label, onclick: () => send(type) });
+const verdict = (cls, title, sub, ...extra) =>
+  el('div', { className: 'verdict ' + cls }, el('h1', { textContent: title }), el('p', { textContent: sub }), ...extra);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 async function render() {
   $('site').textContent = site || '';
@@ -22,7 +23,7 @@ async function render() {
   actions.replaceChildren();
 
   if (!site || !/^https?:/.test(tab.url)) {
-    view.append(el('div', { className: 'card' }, el('p', { textContent: 'Open a website to check it.' })));
+    view.append(verdict('', 'Nothing to check', 'Open a website to see if it listens.'));
     return;
   }
 
@@ -30,9 +31,7 @@ async function render() {
   const s = sites[site];
 
   if (!s) {
-    view.append(el('div', { className: 'card' },
-      el('h1', { textContent: 'Not rejected yet' }),
-      el('p', { textContent: 'Click "Reject all" on this site\'s cookie banner and I\'ll watch what loads after.' })));
+    view.append(verdict('', 'Not rejected yet', 'Click "Reject all" on the cookie banner and I\'ll watch what loads after.'));
     actions.append(button('I already rejected', 'reject'));
     return;
   }
@@ -41,24 +40,20 @@ async function render() {
   const hits = Object.entries(s.hits).sort((a, b) => b[1].count - a[1].count);
 
   if (!hits.length) {
-    view.append(el('div', { className: 'card honest' },
-      el('h1', { textContent: 'They listened' }),
-      el('p', { textContent: `No trackers since you rejected at ${time}.` })));
-    actions.append(button('Reset', 'reset', 'link'));
+    view.append(verdict('honest', 'They listened', `Nothing tracked you since ${time}.`));
+    actions.append(button('Reset', 'reset', 'ghost'));
     return;
   }
 
-  const n = hits.length;
   const blocked = s.ruleIds?.length > 0;
-  view.append(el('div', { className: 'card lied' },
-    el('h1', { textContent: 'They didn\'t listen' }),
-    el('p', { textContent: `${n} tracker${n > 1 ? 's' : ''} kept loading after you rejected at ${time}.` }),
+  view.append(
+    verdict('lied', 'They didn\'t listen', `${plural(hits.length, 'tracker')} loaded after you said no at ${time}.`,
+      ...(blocked ? [el('div', { className: 'blocked', textContent: '✓ Blocked on this site' })] : [])),
     el('ul', {}, ...hits.map(([name, h]) =>
-      el('li', {}, name, el('span', { textContent: `${h.count} request${h.count > 1 ? 's' : ''}` })))),
-    ...(blocked ? [el('span', { className: 'chip', textContent: '✓ Blocked on this site' })] : [])));
+      el('li', {}, name, el('small', { textContent: whatIs(name) }), el('span', { className: 'n', textContent: h.count })))));
   actions.append(
-    blocked ? button('Unblock', 'unblock') : button('Block these on this site', 'block', 'primary'),
-    button('Reset', 'reset', 'link'));
+    blocked ? button('Unblock', 'unblock') : button('Block on this site', 'block', 'primary'),
+    button('Reset', 'reset', 'ghost'));
 }
 
 render();
