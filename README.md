@@ -1,38 +1,82 @@
-# Did They Listen?
+<p align="center"><img src="icons/128.png" width="72" alt=""></p>
 
-You click **"Reject all"** on a cookie banner. Did the site actually stop tracking you?
+<h1 align="center">Did They Listen?</h1>
 
-In a Nov–Dec 2026 scan of 40,215 sites, [OpenDingo](https://opendingo.com/research/2026-11-popular-websites)
+<p align="center">You click <b>"Reject all"</b> on a cookie banner. This Chrome extension checks whether the site actually stopped tracking you.</p>
+
+<p align="center"><img src="docs/screenshot.png" width="552" alt="Popup showing three trackers that kept loading after Reject, before and after blocking them"></p>
+
+## Why
+
+In a Nov–Dec 2026 scan of 40,215 websites, [OpenDingo](https://opendingo.com/research/2026-11-popular-websites)
 found that on **42%** of sites where "Reject all" worked, well-known trackers kept loading anyway.
-This Chrome extension checks the sites *you* visit, live:
+You can't see that from the page. Your browser can.
 
-- **✓ green**: you rejected and nothing tracked you after.
-- **red number**: that many trackers kept loading after you said no. Open the popup to see which
-  ones, and block them on that site with one click.
+## What it does
 
-Works in Chrome, Edge, Brave and Arc. Nothing leaves your browser.
+- **Green ✓** on the toolbar icon: you rejected, and nothing has tracked you since.
+- **Red number**: that many trackers kept loading after you said no.
+- **The popup** names each one in plain words, for example *Microsoft Clarity: records your clicks and scrolling*,
+  with how many requests it sent.
+- **Block on this site** stops those trackers on that site only. Later attempts are shown as "blocked",
+  and any new tracker that turns up gets its own Block button.
 
-## Install (dev)
-1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick this folder.
-2. Visit any site with a cookie banner and click its reject button.
+Works in Chrome, Edge, Brave and Arc. **Nothing leaves your browser**: no server, no account, no analytics.
+
+## Install
+
+Not on the Chrome Web Store yet. To install from source:
+
+1. Download this repo (**Code → Download ZIP**) and unzip it, or `git clone` it.
+2. Open `chrome://extensions` (or `brave://extensions`, `edge://extensions`), turn on **Developer mode**.
+3. Click **Load unpacked** and pick the folder.
+4. Pin the ear icon, visit a site with a cookie banner, and click its reject button.
 
 ## How it decides
-- A click counts as a rejection when the button text means "reject / decline / only necessary"
-  (several languages) and the button sits inside a cookie banner. If it misses yours, use
-  **I already rejected** in the popup.
-- A tracker request counts as a lie if it comes more than 1.5 s after your click and matches the
-  built-in list of ~40 well-known trackers (`lib.js`). Google requests that carry the
-  "consent denied" flag are the site keeping its promise, so they don't count.
+
+A tracker request counts as "they didn't listen" only when all four hold:
+
+1. **You rejected on this site.** The click was on a button that means reject ("Reject all", "Decline",
+   "Only necessary", and equivalents in 10 languages) inside a cookie banner. If your banner isn't recognised,
+   use **I already rejected** in the popup.
+2. **It came more than 1.5 s after your click**, so requests already in flight aren't blamed on the site.
+3. **It went to a known tracker**: a hand-picked list of 37 services (Google Analytics and Ads, Meta Pixel,
+   Microsoft Clarity, LinkedIn, TikTok, HubSpot, ad exchanges, session recorders). See [`lib.js`](lib.js).
+4. **The site didn't mark it "consent denied".** Google requests carry a consent flag; a ping that says
+   "denied" is the site keeping its promise, so it doesn't count.
+
+Your choice applies to the whole site: reject on the home page and a tracker on page three still counts.
+
+## Privacy
+
+The extension needs access to all sites because it has to see which requests each page sends.
+It only stores, on your own computer (`chrome.storage.local`), the sites you rejected on, when, and which
+trackers fired. It sends nothing anywhere. **Reset** in the popup deletes a site's record.
 
 ## Limits
-- Tracking routed through the site's own domain (server-side tagging) is invisible to extensions.
-- Requests from service workers are ignored. Subdomains count as separate sites.
-- Blocking is scoped to requests started by the site itself; trackers started from a third-party
-  iframe on the page may slip through.
+
+- Tracking sent through the site's own server or domain ("server-side tagging") is invisible to any extension.
+- Only the 37 listed trackers are checked, so an unknown tracker is missed rather than a harmless request flagged.
+- Many sites show cookie banners only to visitors in the EU and UK; elsewhere there may be nothing to reject.
+- Built-in blockers (Brave Shields, uBlock Origin) may stop trackers first. The extension still names the site
+  that tried.
+- Subdomains count as separate sites.
 
 ## Develop
-- `node test.mjs` checks the logic.
-- `python3 -m http.server 8765`, then open `http://localhost:8765/test/liar.html` (should go red)
-  and `http://127.0.0.1:8765/test/honest.html` (should go green ✓). They need different hostnames
-  because state is per site, not per page. `/test/preview.html` shows every popup state with fake
-  data. The test pages send harmless test pings to real tracker domains.
+
+```bash
+node test.mjs                 # checks all decision logic in lib.js
+python3 -m http.server 8765   # then open the pages below
+```
+
+- `http://localhost:8765/test/liar.html`: keeps tracking after Reject, badge goes red.
+- `http://127.0.0.1:8765/test/honest.html`: only sends a "consent denied" ping, badge goes green ✓.
+  (Different hostname on purpose: state is per site.)
+- `http://localhost:8765/test/preview.html`: every popup state with fake data.
+
+| File | Role |
+| --- | --- |
+| `lib.js` | All decision logic and the tracker list (no browser APIs, fully tested) |
+| `background.js` | Watches requests, keeps per-site state, sets the badge, adds blocking rules |
+| `content.js` | Reports clicks inside cookie banners |
+| `popup.html`, `popup.js` | The popup |
