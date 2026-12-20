@@ -1,8 +1,6 @@
-import { lieFor, isRejectClick, siteOf } from './lib.js';
+import { lieFor, isRejectClick, siteOf, recordHit } from './lib.js';
 
-const GRACE_MS = 1500; // requests already in flight when you clicked Reject don't count
-
-// sites: { [site]: { rejectedAt, hits: { [tracker]: { count, pattern } }, ruleIds: [] } }
+// sites: { [site]: { rejectedAt, hits: { [tracker]: { count, blocked, pattern } }, ruleIds: [], blocked: [patterns] } }
 // All writes go through one queue so concurrent requests don't lose counts.
 let queue = Promise.resolve();
 function update(fn) {
@@ -46,13 +44,7 @@ chrome.webRequest.onBeforeRequest.addListener((d) => {
   if (!lie) return;
   (async () => {
     const site = await siteForTab(d.tabId);
-    const s = await update((sites) => {
-      const s = sites[site];
-      if (!s || d.timeStamp < s.rejectedAt + GRACE_MS) return null;
-      const h = (s.hits[lie.name] ||= { count: 0, pattern: lie.pattern });
-      h.count++;
-      return s;
-    });
+    const s = await update((sites) => (recordHit(sites[site], lie, d.timeStamp) ? sites[site] : null));
     if (s) paintBadge(d.tabId, s);
   })();
 }, { urls: ['<all_urls>'] });
@@ -97,6 +89,7 @@ const actions = {
     }));
     await chrome.declarativeNetRequest.updateDynamicRules({ addRules });
     s.ruleIds = addRules.map((r) => r.id);
+    s.blocked = patterns;
   }),
   unblock: ({ site }) => update(async (sites) => { if (sites[site]) await unblock(sites[site]); }),
 };
@@ -104,6 +97,7 @@ const actions = {
 async function unblock(s) {
   if (s.ruleIds?.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: s.ruleIds });
   s.ruleIds = [];
+  s.blocked = [];
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

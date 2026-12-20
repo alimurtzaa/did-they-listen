@@ -78,20 +78,32 @@ export function lieFor(url) {
   return t && !consentDenied(url, t.kind) ? t : null;
 }
 
-const ACCEPT = /\b(accept|allow|agree)( to)? all\b|alle akzeptieren|tout accepter|aceptar todo|accetta tutto|alles accepteren/;
+// Counts one tracker request against a site's state. Returns true if the badge should change.
+// Requests to trackers you already blocked are "blocked attempts": the site still tried.
+export function recordHit(s, lie, timeStamp, graceMs = 1500) {
+  if (!s || timeStamp < s.rejectedAt + graceMs) return false;
+  const h = (s.hits[lie.name] ||= { count: 0, blocked: 0, pattern: lie.pattern });
+  if (s.blocked?.includes(lie.pattern)) h.blocked = (h.blocked || 0) + 1;
+  else h.count++;
+  return true;
+}
+
+const ACCEPT =/\b(accept|allow|agree)( to)? all\b|alle akzeptieren|tout accepter|aceptar todo|accetta tutto|alles accepteren/;
 const REJECT = new RegExp([
   // en
   String.raw`\b(reject|decline|refuse|deny|disagree)\b`,
   String.raw`\b(only|strictly) (necessary|essential|required)\b`,
   String.raw`\b(necessary|essential|required)( cookies)? only\b`,
-  'continue without accepting',
+  String.raw`\bonly (use|allow|accept) (strictly )?(necessary|essential|required)\b`,
+  String.raw`\b(do not|don['’]t) (accept|agree|consent)\b`, String.raw`\bdisallow\b`,
+  'continue without (accepting|agreeing|consent)',
   // de, fr, es, it, nl, pt, pl, sv, da, hi
   'ablehnen', 'verweigern', 'nur (notwendige|essenzielle|erforderliche)',
-  'refuser', 'continuer sans accepter',
-  'rechazar', 'solo (las )?necesarias',
-  'rifiut', 'solo (i )?necessari',
+  'refuser', 'continuer sans accepter', 'uniquement (les )?(cookies )?(nécessaires|essentiels)',
+  'rechazar', 'solo (cookies )?(las )?necesarias', 'continuar sin aceptar',
+  'rifiut', 'solo (i )?(cookie )?necessari', 'continua senza accettare',
   'weiger', 'alleen (noodzakelijk|functioneel)',
-  'rejeitar', 'recusar', 'odrzuć', 'avvisa', 'neka', 'afvis', 'अस्वीकार',
+  'rejeitar', 'recusar', 'apenas (os )?(cookies )?necess', 'odrzuć', 'avvisa', 'neka', 'afvis', 'अस्वीकार',
 ].join('|'));
 
 export function isRejectClick(text, inConsent) {

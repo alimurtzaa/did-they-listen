@@ -45,14 +45,24 @@ async function render() {
     return;
   }
 
-  const blocked = s.ruleIds?.length > 0;
+  // Older state has ruleIds but no list of blocked patterns: treat everything as blocked.
+  const blockedSet = s.blocked || (s.ruleIds?.length ? hits.map(([, h]) => h.pattern) : []);
+  const blocked = blockedSet.length > 0;
+  const stopped = hits.reduce((n, [, h]) => n + (h.blocked || 0), 0);
+  const fresh = hits.filter(([, h]) => !blockedSet.includes(h.pattern)).length;
+  const note = '✓ Blocked on this site' + (stopped ? ` · ${plural(stopped, 'attempt')} stopped` : '');
+
   view.append(
     verdict('lied', 'They didn\'t listen', `${plural(hits.length, 'tracker')} loaded after you said no at ${time}.`,
-      ...(blocked ? [el('div', { className: 'blocked', textContent: '✓ Blocked on this site' })] : [])),
+      ...(blocked ? [el('div', { className: 'blocked', textContent: note })] : [])),
     el('ul', {}, ...hits.map(([name, h]) =>
-      el('li', {}, name, el('small', { textContent: whatIs(name) }), el('span', { className: 'n', textContent: h.count })))));
+      el('li', {}, name,
+        el('small', { textContent: whatIs(name) + (h.blocked ? ` · ${h.blocked} blocked` : '') }),
+        el('span', { className: 'n', textContent: h.count })))));
   actions.append(
-    blocked ? button('Unblock', 'unblock') : button('Block on this site', 'block', 'primary'),
+    !blocked ? button('Block on this site', 'block', 'primary')
+      : fresh ? button(`Block ${plural(fresh, 'new tracker')}`, 'block', 'primary') : '',
+    ...(blocked ? [button('Unblock', 'unblock')] : []),
     button('Reset', 'reset', 'ghost'));
 }
 
