@@ -32,6 +32,7 @@ Works in Chrome, Edge, Brave and Arc. Nothing leaves your browser.
 
 ## Develop
 - `node test.mjs` checks the logic.
-- `python3 -m http.server 8765`, then open `/test/liar.html` (should go red), `/test/honest.html`
-  (should go green ✓), and `/test/preview.html` (every popup state with fake data). The test pages
-  send harmless test pings to real tracker domains.
+- `python3 -m http.server 8765`, then open `http://localhost:8765/test/liar.html` (should go red)
+  and `http://127.0.0.1:8765/test/honest.html` (should go green ✓). They need different hostnames
+  because state is per site, not per page. `/test/preview.html` shows every popup state with fake
+  data. The test pages send harmless test pings to real tracker domains.
