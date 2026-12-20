@@ -4,7 +4,7 @@
 
 <p align="center">You click <b>"Reject all"</b> on a cookie banner. This Chrome extension checks whether the site actually stopped tracking you.</p>
 
-<p align="center"><img src="docs/screenshot.png" width="552" alt="Popup showing three trackers that kept loading after Reject, before and after blocking them"></p>
+<p align="center"><a href="docs/demo.mp4"><img src="docs/demo.gif" width="760" alt="Demo: clicking Reject all on a news site, the badge turns red as three trackers load anyway, and the popup names them"></a><br><sub><a href="docs/demo.mp4">Watch in full quality (MP4)</a></sub></p>
 
 ## Why
 
