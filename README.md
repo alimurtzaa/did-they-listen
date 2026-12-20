@@ -80,3 +80,7 @@ python3 -m http.server 8765   # then open the pages below
 | `background.js` | Watches requests, keeps per-site state, sets the badge, adds blocking rules |
 | `content.js` | Reports clicks inside cookie banners |
 | `popup.html`, `popup.js` | The popup |
+
+## License
+
+[MIT](LICENSE)
